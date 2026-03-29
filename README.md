@@ -1,6 +1,6 @@
-# DuckDB Internals - Interactive Demos
+# DuckDB Internals - Interactive Learning
 
-Based on the Alibaba article series on DuckDB internals (v1.3.1):
+Hands-on Python demos, exercises, and quizzes to learn DuckDB's internal architecture from the ground up. Based on the Alibaba article series (DuckDB v1.3.1):
 
 - [Part 1: File Format Overview](https://www.alibabacloud.com/blog/duckdb-internals---part-1-file-format-overview_602511)
 - [Part 2: Table Storage Format](https://www.alibabacloud.com/blog/duckdb-internals---part-2-table-storage-format_602657)
@@ -12,89 +12,109 @@ Based on the Alibaba article series on DuckDB internals (v1.3.1):
 pip install duckdb
 ```
 
-## Scripts
+## Project Structure
 
-Run them **in order** for the best learning experience:
-
-### 1. `01_four_layer_hierarchy.py` - The 4-Layer Storage Hierarchy
-Creates a real DuckDB table with 300K rows and inspects all 4 layers:
-- **Table** (catalog metadata)
-- **Row Groups** (horizontal partitioning, ~122K rows each)
-- **Column Data** (vertical partitioning per column + validity)
-- **Column Segments** (actual 256-KB data blocks)
-
-```bash
-python 01_four_layer_hierarchy.py
+```
+duckdb-storage-internals/
+├── part1_file_format/           # 5 scripts - binary file structure
+├── part2_table_storage/         # 7 scripts - storage hierarchy & checkpoint
+├── part3_execution_layer/       # 5 scripts - query execution & optimization
+├── exercise_part1_file_format.py    # Hands-on exercise (fill-in-the-blank)
+├── exercise_part2_table_storage.py  # Hands-on exercise (fill-in-the-blank)
+├── exercise_part3_execution_layer.py# Hands-on exercise (fill-in-the-blank)
+├── mcq_all_parts.py             # 42-question interactive quiz
+├── notes.md                     # Comprehensive technical reference
+└── README.md
 ```
 
-### 2. `02_segment_tree_simulation.py` - Segment Tree (Binary Search)
-Pure Python simulation of DuckDB's SegmentTree:
-- Binary search for Row IDs (O(log n))
-- ColumnSegmentTree (no lazy loading)
-- RowGroupSegmentTree (with lazy loading)
-- Performance comparison with 1 billion rows
+## Demo Scripts
+
+### Part 1: File Format
+
+| # | Script | Topics |
+|---|--------|--------|
+| 01 | `01_header_blocks.py` | Magic bytes, header rotation, active header detection |
+| 02 | `02_meta_blocks.py` | Meta block math (64 per block, 4088B each), chain traversal |
+| 03 | `03_catalog_serialization.py` | Binary serialization format, field IDs, entry decoding |
+| 04 | `04_free_list.py` | Block reuse, free list format, VACUUM effects |
+| 05 | `05_full_file_format_inspection.py` | Complete file layout, visual block map |
 
 ```bash
-python 02_segment_tree_simulation.py
+python part1_file_format/01_header_blocks.py
 ```
 
-### 3. `03_column_storage_and_compression.py` - Compression & Blocks
-Demonstrates storage-level details:
-- Segment sizes by data type (INTEGER vs VARCHAR vs DOUBLE)
-- **Constant segments** (all-same values, no block needed)
-- Compression types (BitPacking, Dictionary, RLE, FSST)
-- **Partial block sharing** (small segments packed together)
+### Part 2: Table Storage
+
+| # | Script | Topics |
+|---|--------|--------|
+| 01 | `01_four_layer_hierarchy.py` | Table -> Row Group -> Column Data -> Column Segment |
+| 02 | `02_segment_tree_simulation.py` | Binary search, lazy loading, 1B row benchmark |
+| 03 | `03_column_storage_and_compression.py` | Compression types, constant segments, partial blocks |
+| 04 | `04_checkpoint_write_process.py` | Full checkpoint simulation (WriteToDisk -> FinalizeTable) |
+| 05 | `05_version_info_and_deletes.py` | DELETE as version info, UPDATE = DELETE + INSERT, VACUUM |
+| 06 | `06_inspect_real_file.py` | Interactive inspector for any .duckdb file |
+| 07 | `07_full_storage_flow_test.py` | End-to-end integration covering all concepts |
 
 ```bash
-python 03_column_storage_and_compression.py
+python part2_table_storage/01_four_layer_hierarchy.py
 ```
 
-### 4. `04_checkpoint_write_process.py` - Checkpoint Simulation
-Full Python simulation of the checkpoint write process:
-- Phase 1: `WriteToDisk` (generate DataPointers per segment)
-- Phase 2: `RowGroup::Checkpoint` (serialize metadata)
-- Phase 3: `FinalizeTable` (serialize RowGroupPointers)
-- Phase 4: `FlushPartialBlocks`
-- Shows the 4 storage locations from the article
+### Part 3: Execution Layer
+
+| # | Script | Topics |
+|---|--------|--------|
+| 01 | `01_query_pipeline_overview.py` | 7-stage pipeline: Parser -> ... -> Executor |
+| 02 | `02_logical_vs_physical_plan.py` | HASH_JOIN vs NESTED_LOOP_JOIN, TOP_N, SEMI_JOIN |
+| 03 | `03_optimizer_effects.py` | Filter pushdown, projection pushdown, constant folding |
+| 04 | `04_pipeline_execution.py` | Pipeline breakers, Events, Tasks, parallelism |
+| 05 | `05_full_execution_trace.py` | Complete trace from SQL text to query result |
 
 ```bash
-python 04_checkpoint_write_process.py
+python part3_execution_layer/01_query_pipeline_overview.py
 ```
 
-### 5. `05_version_info_and_deletes.py` - Deletes & Updates
-Shows how DuckDB handles modifications:
-- Storage before/after deletes
-- Updates as delete + insert
-- File size changes through operations
-- Block reuse and VACUUM
+## Exercises
+
+Fill-in-the-blank Python exercises with automated PASS/FAIL checking:
 
 ```bash
-python 05_version_info_and_deletes.py
+python exercise_part1_file_format.py      # Parse real .duckdb files from scratch
+python exercise_part2_table_storage.py    # Build segment trees, checkpoint logic, block allocation
+python exercise_part3_execution_layer.py  # Map operators, split pipelines, simulate scheduling
 ```
 
-### 6. `06_inspect_real_file.py` - File Inspector Tool
-Interactive tool to inspect any DuckDB file:
-- File header, table catalog, row groups, segments
-- Compression stats, block usage analysis
+## MCQ Quiz
+
+42 questions covering all 3 parts, shuffled each run:
 
 ```bash
-python 06_inspect_real_file.py              # Uses demo.duckdb from script 1
-python 06_inspect_real_file.py mydata.duckdb  # Or any DuckDB file
+python mcq_all_parts.py             # All 42 questions
+python mcq_all_parts.py 20          # Random subset of 20
+python mcq_all_parts.py --part 1    # Only Part 1 (file format)
+python mcq_all_parts.py --part 2    # Only Part 2 (table storage)
+python mcq_all_parts.py --part 3    # Only Part 3 (execution layer)
 ```
+
+Tracks score per part and highlights weak areas at the end.
 
 ## Key Concepts Map
 
 ```
-Article Concept          -> Demo Script
-─────────────────────────────────────────
-4-layer hierarchy        -> 01
-SegmentTree binary search -> 02
-Lazy loading             -> 02
-Compression types        -> 03
-Constant segments        -> 03
-Partial block sharing    -> 03
-Checkpoint write process -> 04
-DataPointer / metadata   -> 04
-Version info / deletes   -> 05
-File inspection          -> 06
+Article Concept              Demo Script          Exercise
+------------------------------------------------------------
+Header blocks & rotation     Part 1 / 01          Ex 1 - #2, #3
+Meta block chains            Part 1 / 02          Ex 1 - #4, #5
+Catalog serialization        Part 1 / 03          Ex 1 - #5
+Free list                    Part 1 / 04          -
+4-layer hierarchy            Part 2 / 01          Ex 2 - #1
+Segment tree binary search   Part 2 / 02          Ex 2 - #2
+Compression & constants      Part 2 / 03          Ex 2 - #4
+Checkpoint write process     Part 2 / 04          Ex 2 - #5
+Version info & deletes       Part 2 / 05          -
+Block allocation (80%)       Part 2 / 03, 04      Ex 2 - #3
+Query pipeline stages        Part 3 / 01          Ex 3 - #1
+Logical vs physical plans    Part 3 / 02          Ex 3 - #2
+Optimizer transformations    Part 3 / 03          Ex 3 - #5
+Pipeline breakers & events   Part 3 / 04          Ex 3 - #3, #4
+Task scheduling              Part 3 / 04          Ex 3 - #7
 ```
